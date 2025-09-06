@@ -1,0 +1,540 @@
+Именно так ты и хотел?
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Божественное Творение</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tone@14.7.58/build/Tone.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            transition: background-color 2s ease-in-out;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 1rem;
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 1200px;
+            gap: 1rem;
+        }
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+        @media (min-width: 768px) {
+            .container {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: flex-start;
+            }
+            .main-content {
+                flex-grow: 1;
+                justify-content: center;
+            }
+        }
+        .game-info-panel {
+            background-color: #161b22;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            border: 1px solid #30363d;
+            width: 100%;
+            max-width: 350px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+        .game-canvas-container {
+            background-color: #010409;
+            border-radius: 1rem;
+            border: 1px solid #30363d;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 1rem;
+            transition: background-color 2s ease-in-out;
+        }
+        .btn {
+            background-color: #21262d;
+            color: #c9d1d9;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            border: 1px solid #30363d;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+        .btn:hover:not(.disabled) {
+            background-color: #30363d;
+            transform: translateY(-2px);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+        .btn-selected {
+            background-color: #0e4429;
+            border-color: #3fb950;
+            animation: pulse-border 1.5s infinite;
+        }
+        .btn-miracle.disabled, .btn-element.disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        .meter-container {
+            width: 100%;
+            height: 1.5rem;
+            background-color: #21262d;
+            border-radius: 9999px;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+        .meter {
+            height: 100%;
+            transition: width 0.5s ease-in-out;
+            border-radius: 9999px;
+        }
+        #chaosMeter { background-color: #f87171; }
+        #harmonyMeter { background-color: #4ade80; }
+        .popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .popup-content {
+            background-color: #161b22;
+            padding: 2rem;
+            border-radius: 1rem;
+            border: 1px solid #30363d;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+            max-width: 500px;
+            text-align: center;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .screen {
+            display: none;
+        }
+        .screen.visible {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            gap: 1rem;
+        }
+        #goalList li {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.25rem;
+        }
+        #goalList li .checkbox {
+            width: 1rem;
+            height: 1rem;
+            border: 1px solid #30363d;
+            border-radius: 0.25rem;
+            transition: all 0.2s;
+        }
+        #goalList li.completed .checkbox {
+            background-color: #4ade80;
+            border-color: #4ade80;
+        }
+        .particle {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            opacity: 0;
+            pointer-events: none;
+            animation: fadeOut 1s forwards;
+        }
+        .glowing {
+            animation: glow 1.5s infinite alternate;
+        }
+        @keyframes glow {
+            from { box-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 15px #fff; }
+            to { box-shadow: 0 0 10px #fff, 0 0 20px #fff, 0 0 30px #fff; }
+        }
+        .achievement-popup-content {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .chat-container {
+            width: 100%;
+            max-width: 350px;
+            background-color: #161b22;
+            padding: 1rem;
+            border-radius: 1rem;
+            border: 1px solid #30363d;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+        .chat-messages {
+            height: 200px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 0.5rem;
+        }
+        .chat-message {
+            background-color: #21262d;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            word-wrap: break-word;
+        }
+        .skill-item {
+            background-color: #21262d;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid #30363d;
+            text-align: left;
+            position: relative;
+        }
+        .skill-item .cost {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background-color: #4a4a4a;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+        }
+        .skill-item.unlocked {
+            border-color: #3fb950;
+        }
+        .premium-btn {
+            background-color: #4ade80;
+            color: #161b22;
+            font-weight: bold;
+            border-color: #3fb950;
+        }
+        .shop-tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+        .shop-tab {
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: border-bottom-color 0.2s;
+        }
+        .shop-tab.active {
+            border-bottom-color: #4ade80;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes pulse-border {
+            0% { border-color: #30363d; }
+            50% { border-color: #3fb950; }
+            100% { border-color: #30363d; }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(2); }
+        }
+        .element-skin-option {
+            background-color: #21262d;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid #30363d;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .element-skin-option.unlocked {
+            border-color: #3fb950;
+        }
+        .element-skin-option.selected {
+            border-color: #4ade80;
+            background-color: #0e4429;
+        }
+        .event-bar {
+            width: 100%;
+            height: 2rem;
+            background-color: #21262d;
+            border-radius: 9999px;
+            margin-bottom: 1rem;
+            position: relative;
+        }
+        .event-progress {
+            height: 100%;
+            background-color: #c084fc;
+            border-radius: 9999px;
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100">
+    <div class="container">
+        <!-- Game Info Panel -->
+        <div class="game-info-panel">
+            <h2 class="text-2xl font-bold mb-4">Божественное Творение</h2>
+            <div class="mb-4">
+                <p class="text-xs text-gray-400 mb-2">ID Создателя: <span id="userIdDisplay" class="text-green-400 font-mono"></span></p>
+                <div class="mb-2">
+                    <p class="font-bold">Хаос: <span id="chaosPercentage" class="animated-number">0%</span></p>
+                    <div class="meter-container"><div id="chaosMeter" class="meter"></div></div>
+                </div>
+                <div class="mb-2">
+                    <p class="font-bold">Гармония: <span id="harmonyPercentage" class="animated-number">0%</span></p>
+                    <div class="meter-container"><div id="harmonyMeter" class="meter"></div></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mb-4">
+                <div class="bg-gray-800 p-3 rounded-lg flex flex-col items-center">
+                    <p class="text-xs text-gray-400">Очки Чудес</p>
+                    <p id="miraclePointsCountDisplay" class="text-2xl font-bold text-yellow-400 animated-number">0</p>
+                </div>
+                <div class="bg-gray-800 p-3 rounded-lg flex flex-col items-center">
+                    <p class="text-xs text-gray-400">Божественные Кристаллы</p>
+                    <p id="divineCrystalsCountDisplay" class="text-2xl font-bold text-indigo-400 animated-number">0</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mb-4">
+                <div class="bg-gray-800 p-3 rounded-lg flex flex-col items-center">
+                    <p class="text-xs text-gray-400">Уровень</p>
+                    <p id="levelNumber" class="text-2xl font-bold text-white">1</p>
+                </div>
+                <div class="bg-gray-800 p-3 rounded-lg flex flex-col items-center">
+                    <p class="text-xs text-gray-400">Всего элементов</p>
+                    <p id="totalElementsCount" class="text-2xl font-bold animated-number">0</p>
+                </div>
+            </div>
+
+            <div class="bg-gray-800 p-4 rounded-lg mb-4">
+                <p class="text-sm text-gray-400">Эпоха: <span id="epochName" class="text-white">Эпоха Творения</span></p>
+            </div>
+            
+            <div class="mb-4">
+                <h3 class="text-lg font-bold">Цели Эпохи:</h3>
+                <ul id="goalList" class="mt-2 text-sm text-gray-300"></ul>
+            </div>
+
+            <div class="mb-4">
+                <h3 class="text-lg font-bold">Элементы:</h3>
+                <div id="element-buttons" class="grid grid-cols-3 gap-2 mt-2"></div>
+            </div>
+
+            <div class="mb-4">
+                <h3 class="text-lg font-bold">Чудеса:</h3>
+                <div id="miracle-buttons" class="grid grid-cols-2 gap-2 mt-2"></div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button id="shopButton" class="btn">Магазин</button>
+                <button id="codexButton" class="btn">Энциклопедия</button>
+                <button id="skillTreeButton" class="btn">Древо Навыков</button>
+                <button id="saveButton" class="btn">Сохранить игру</button>
+                <button id="settingsButton" class="btn">Настройки</button>
+            </div>
+        </div>
+        
+        <!-- Main Game Area -->
+        <div class="main-content">
+            <div id="start-screen" class="screen visible">
+                <h1 class="text-4xl font-bold mb-4">Добро пожаловать, Создатель</h1>
+                <p class="text-lg mb-6 max-w-sm">В начале было лишь пустое пространство... Пришло время сотворить свой собственный мир. Используй свои божественные силы с умом.</p>
+                <button id="startButton" class="btn text-xl">Начать новую игру</button>
+                <button id="loadButton" class="btn text-xl mt-2">Загрузить игру</button>
+            </div>
+
+            <div id="game-screen" class="screen">
+                <div class="game-canvas-container">
+                    <canvas id="gameCanvas"></canvas>
+                </div>
+                <div class="bg-gray-800 p-4 rounded-lg mt-4 w-full">
+                    <h3 class="text-lg font-bold text-center mb-2">Космическая Конвергенция</h3>
+                    <p class="text-sm text-gray-400 text-center mb-2">Общий прогресс: <span id="globalEventProgressText">0</span> / 1000</p>
+                    <div class="event-bar">
+                        <div id="globalEventProgressBar" class="event-progress" style="width:0%;"></div>
+                    </div>
+                    <button id="contributeButton" class="btn w-full mt-2">Пожертвовать кристалл (1)</button>
+                </div>
+            </div>
+
+            <div id="win-screen" class="screen">
+                <h2 class="text-4xl font-bold text-green-400 mb-4">Эпоха пройдена!</h2>
+                <p class="text-lg mb-6">Поздравляем! Ваш мир достиг нового уровня развития. Настало время приступить к следующей Эпохе.</p>
+                <button id="nextEpochButton" class="btn text-xl">Начать новую Эпоху</button>
+                <button id="unlockPremiumEpoch" class="btn text-xl mt-2">Открыть Эпоху Эфира (250 Кристаллов)</button>
+            </div>
+            
+            <div id="lose-screen" class="screen">
+                <h2 class="text-4xl font-bold text-red-400 mb-4">Игра окончена</h2>
+                <p class="text-lg mb-6">Ваш мир был поглощен хаосом...</p>
+                <button id="restartButton" class="btn text-xl">Начать заново</button>
+            </div>
+
+            <div class="chat-container">
+                <h3 class="text-lg font-bold mb-2">Общий Чат</h3>
+                <div id="chatMessages" class="chat-messages mb-2"></div>
+                <div class="flex gap-2">
+                    <input type="text" id="chatInput" placeholder="Введите сообщение..." class="flex-grow p-2 rounded-lg bg-gray-800 border border-gray-600 text-sm">
+                    <button id="sendChatButton" class="btn p-2">Отпр.</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Popups -->
+    <div id="shop-popup" class="popup">
+        <div class="popup-content">
+            <h3 class="text-2xl font-bold mb-4">Магазин</h3>
+            <div class="shop-tabs">
+                <div id="crystals-tab" class="shop-tab active" onclick="showShopTab('crystals')">Кристаллы</div>
+                <div id="skins-tab" class="shop-tab" onclick="showShopTab('skins')">Скины</div>
+            </div>
+            <div id="crystals-content" class="tab-content active">
+                <p class="mb-4">Приобретайте Божественные Кристаллы, чтобы открыть доступ к эксклюзивным чудесам и элементам!</p>
+                <div class="flex flex-col gap-4">
+                    <div class="bg-gray-800 p-4 rounded-lg flex items-center justify-between">
+                        <span>100 Кристаллов</span>
+                        <button id="buy100Crystals" class="btn premium-btn">Купить</button>
+                    </div>
+                </div>
+            </div>
+            <div id="skins-content" class="tab-content">
+                <p class="mb-4">Разблокируйте новые визуальные эффекты для ваших элементов!</p>
+                <div class="grid grid-cols-1 gap-2">
+                    <div class="element-skin-option" data-skin="default">
+                        <h4 class="font-bold">Стандартный вид</h4>
+                        <p class="text-sm text-gray-400">Обычные элементы.</p>
+                    </div>
+                    <div class="element-skin-option" data-skin="glowing">
+                        <h4 class="font-bold">Космическое сияние (50 Кристаллов)</h4>
+                        <p class="text-sm text-gray-400">Элементы, окруженные сияющей аурой.</p>
+                    </div>
+                    <div class="element-skin-option" data-skin="metallic">
+                        <h4 class="font-bold">Металлик (100 Кристаллов)</h4>
+                        <p class="text-sm text-gray-400">Элементы с глянцевой поверхностью.</p>
+                    </div>
+                </div>
+            </div>
+            <button id="closeShopButton" class="btn mt-4">Закрыть</button>
+        </div>
+    </div>
+
+    <div id="settings-popup" class="popup">
+        <div class="popup-content">
+            <h3 class="text-2xl font-bold mb-4">Настройки</h3>
+            <div class="flex items-center justify-between mb-4">
+                <label for="performanceModeCheckbox" class="text-lg">Режим производительности:</label>
+                <input type="checkbox" id="performanceModeCheckbox" class="ml-2">
+            </div>
+            <div class="flex items-center justify-between mb-4">
+                <label for="musicToggle" class="text-lg">Музыка:</label>
+                <input type="checkbox" id="musicToggle" checked class="ml-2">
+            </div>
+            <div class="flex items-center justify-between mb-4">
+                <label for="sfxToggle" class="text-lg">Звуковые эффекты:</label>
+                <input type="checkbox" id="sfxToggle" checked class="ml-2">
+            </div>
+            <button id="closeSettingsButton" class="btn mt-4">Закрыть</button>
+        </div>
+    </div>
+    
+    <div id="tutorial-popup" class="popup">
+        <div class="popup-content">
+            <h3 class="text-2xl font-bold mb-4">Руководство</h3>
+            <p id="tutorial-text" class="mb-4"></p>
+            <button id="nextTutorialBtn" class="btn">Далее</button>
+        </div>
+    </div>
+    
+    <div id="event-message" class="popup">
+        <div class="popup-content">
+            <h3 id="event-title" class="text-2xl font-bold mb-2"></h3>
+            <p id="event-text" class="mb-4"></p>
+            <button id="closeEventButton" class="btn mt-2">OK</button>
+        </div>
+    </div>
+
+    <div id="achievement-popup" class="popup">
+        <div class="popup-content achievement-popup-content">
+            <h3 class="text-2xl font-bold text-yellow-400">Достижение разблокировано!</h3>
+            <p id="achievement-text" class="text-lg"></p>
+            <button id="closeAchievementButton" class="btn mt-2">Закрыть</button>
+        </div>
+    </div>
+
+    <div id="codex-popup" class="popup">
+        <div class="popup-content text-left">
+            <h3 class="text-2xl font-bold mb-4">Энциклопедия Элементов</h3>
+            <div id="codex-content"></div>
+            <button id="closeCodexButton" class="btn mt-4">Закрыть</button>
+        </div>
+    </div>
+    
+    <div id="skill-tree-popup" class="popup">
+        <div class="popup-content text-left">
+            <h3 class="text-2xl font-bold mb-4 text-center">Древо Навыков Создателя</h3>
+            <div id="skill-tree-content" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            <button id="closeSkillTreeButton" class="btn mt-4 w-full">Закрыть</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        i<!DOCTYPE html>
+        <html lang="ru">
+        <head>
+            <meta charset="UTF-8">
+            <title>Заголовок страницы</title>
+        </head>
+        <body>
+            <!DOCTYPE html>
+            <html lang="ru">
+            <head>
+                <meta charset="UTF-8">
+                <title>Заголовок страницы</title>
+            </head>
+            <body>
+                <!DOCTYPE html>
+                <html lang="ru">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Заголовок страницы</title>
+                </head>
+                <body>
+                    <!DOCTYPE html>
+                    <html lang="ru">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>Заголовок страницы</title>
+                    </head>
+                    <body>
+                        
+                    </body>
+                    </html>
+                </body>
+                </html>
+            </body>
+            </html>
+        </body>
+        </html>
